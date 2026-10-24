@@ -6,6 +6,7 @@ import AddDeviceWizard from "../components/AddDeviceWizard";
 import AppShell from "../components/AppShell";
 import DataPointEditor from "../components/DataPointEditor";
 import FirmwareStudio from "../components/FirmwareStudio";
+import ImportDevicesDialog from "../components/ImportDevicesDialog";
 import ProductAlerts from "../components/ProductAlerts";
 import { toPayload, toRows, validateRows } from "../components/dataPointRows";
 import { categoryIcon } from "../components/categoryIcon";
@@ -103,6 +104,7 @@ export default function ProductDetail() {
   const [editorBusy, setEditorBusy] = useState(false);
   const [editorError, setEditorError] = useState(null);
   const [showAddDevice, setShowAddDevice] = useState(false);
+  const [showImport, setShowImport] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteError, setDeleteError] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -395,9 +397,14 @@ export default function ProductDetail() {
               <h2>Devices</h2>
               <p className="panel-subtitle">Latest reading from each unit, checked against the data points.</p>
             </div>
-            <button type="button" className="primary-button" onClick={() => setShowAddDevice(true)}>
-              + Add device
-            </button>
+            <div className="product-header-actions">
+              <button type="button" className="ghost-button" onClick={() => setShowImport(true)}>
+                Import devices
+              </button>
+              <button type="button" className="primary-button" onClick={() => setShowAddDevice(true)}>
+                + Add device
+              </button>
+            </div>
           </div>
 
           {devices.length === 0 ? (
@@ -468,6 +475,8 @@ export default function ProductDetail() {
           }}
         />
       )}
+
+      {showImport && <ImportDevicesDialog product={product} onImported={load} onClose={() => setShowImport(false)} />}
 
       {confirmDelete && (
         <div className="modal-overlay" onClick={() => !deleting && setConfirmDelete(false)}>

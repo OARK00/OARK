@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 # Pydantic reserves the "model_" prefix for its own methods; model_number is a
 # plain data field, so opt out of that check.
@@ -32,6 +32,27 @@ class DeviceCreateResponse(BaseModel):
     model_number: str | None
     firmware_version: str | None
     secret: str  # shown once at creation time, never again
+
+
+# The browser sends a long file in batches of this size or smaller, so each
+# request stays short and one failure costs only one batch.
+IMPORT_BATCH_MAX = 50
+IMPORT_NAME_MAX = 100
+
+
+class DeviceImport(BaseModel):
+    product_id: uuid.UUID
+    names: list[str] = Field(min_length=1, max_length=IMPORT_BATCH_MAX)
+
+
+class ImportedDevice(BaseModel):
+    id: uuid.UUID
+    name: str
+    secret: str  # shown once, in the browser's download file, never again
+
+
+class DeviceImportResponse(BaseModel):
+    devices: list[ImportedDevice]
 
 
 class DeviceResponse(BaseModel):

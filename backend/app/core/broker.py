@@ -9,6 +9,7 @@ and listen as, that one device.
 
 import json
 import threading
+import time
 
 import httpx
 
@@ -40,13 +41,37 @@ def _check(response: httpx.Response, allowed: tuple[int, ...]) -> None:
         raise BrokerError(f"Broker API returned {response.status_code}: {response.text[:200]}")
 
 
-def create_device_login(device_id: str, secret: str) -> None:
+def open_broker_session() -> httpx.Client:
+    """One connection for many login changes in a row (bulk import). A new
+    TLS connection per login costs ~480 ms against ~70 ms reused, which for a
+    batch of 25 is the difference between a few seconds and a timeout."""
+    return _client()
+
+
+# EMQX Serverless refuses bursts with 429 "too many requests" (measured
+# 2026-10-24: about 19 quick calls in a row, then refusals). A 429 means
+# nothing was done, so waiting and sending again is safe.
+SLOW_DOWN_RETRIES = 8
+SLOW_DOWN_WAIT_SECONDS = 1.0
+
+
+def _send(client: httpx.Client, method: str, path: str, **kwargs) -> httpx.Response:
+    for _ in range(SLOW_DOWN_RETRIES):
+        response = client.request(method, path, **kwargs)
+        if response.status_code != 429:
+            return response
+        time.sleep(SLOW_DOWN_WAIT_SECONDS)
+    return response
+
+
+def create_device_login(device_id: str, secret: str, client: httpx.Client | None = None) -> None:
+    body = {"user_id": device_id, "password": secret, "is_superuser": False}
     try:
-        with _client() as client:
-            response = client.post(
-                USERS_PATH, json={"user_id": device_id, "password": secret, "is_superuser": False}
-            )
-            _check(response, (200, 201))
+        if client is not None:
+            _check(_send(client, "POST", USERS_PATH, json=body), (200, 201))
+        else:
+            with _client() as own:
+                _check(_send(own, "POST", USERS_PATH, json=body), (200, 201))
     except httpx.HTTPError as exc:
         raise BrokerError(f"Broker API unreachable: {exc}") from exc
 
@@ -131,7 +156,7 @@ def publish_to_device(device_id: str, message: dict) -> bool:
 def delete_device_login(device_id: str) -> None:
     try:
         with _client() as client:
-            response = client.delete(f"{USERS_PATH}/{device_id}")
+            response = _send(client, "DELETE", f"{USERS_PATH}/{device_id}")
             # 404: the device never had a login (created before per-device logins).
             _check(response, (200, 204, 404))
     except httpx.HTTPError as exc:

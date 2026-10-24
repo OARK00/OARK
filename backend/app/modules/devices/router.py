@@ -1,18 +1,33 @@
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
-from app.core.broker import BrokerError, create_device_login, delete_device_login, replace_device_login
+from app.core.broker import (
+    BrokerError,
+    create_device_login,
+    delete_device_login,
+    open_broker_session,
+    replace_device_login,
+)
 from app.core.database import get_db
 from app.core.deps import get_current_user
-from app.core.names import clean_name, ensure_name_is_free, is_name_conflict, name_taken
+from app.core.names import clean_name, ensure_name_is_free, is_name_conflict, name_key, name_taken
 from app.core.security import generate_device_secret, hash_device_secret
 from app.models.device import Device, compute_status
 from app.models.product import Product
 from app.models.user import User
-from app.modules.devices.schemas import DeviceCreate, DeviceCreateResponse, DeviceResponse
+from app.modules.devices.schemas import (
+    IMPORT_NAME_MAX,
+    DeviceCreate,
+    DeviceCreateResponse,
+    DeviceImport,
+    DeviceImportResponse,
+    DeviceResponse,
+    ImportedDevice,
+)
 from app.modules.products.test_product import get_or_create_test_product
 
 router = APIRouter(prefix="/devices", tags=["devices"])
@@ -142,6 +157,103 @@ def create_device(payload: DeviceCreate, db: Session = Depends(get_db), current_
 
     db.refresh(device)
     return to_create_response(device, secret)
+
+
+def import_problems(db: Session, org_id: uuid.UUID, names: list[str]) -> list[str]:
+    """Everything wrong with a batch of names, so one answer can list it all."""
+    problems: list[str] = []
+    seen: set[str] = set()
+    for row, name in enumerate(names, start=1):
+        if not name:
+            problems.append(f"Row {row} has no name.")
+        elif len(name) > IMPORT_NAME_MAX:
+            problems.append(f"Row {row} is longer than {IMPORT_NAME_MAX} characters.")
+        elif name_key(name) in seen:
+            problems.append(f'"{name}" is in the file twice.')
+        seen.add(name_key(name))
+
+    keys = [name_key(n) for n in names if n]
+    taken = db.query(Device.name).filter(Device.org_id == org_id, func.lower(Device.name).in_(keys)).all()
+    problems += [f'A device named "{t[0]}" already exists.' for t in taken]
+    return problems
+
+
+@router.post("/import", response_model=DeviceImportResponse, status_code=status.HTTP_201_CREATED)
+def import_devices(payload: DeviceImport, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Create many units of one product. All of the batch or none of it."""
+    product = (
+        db.query(Product).filter(Product.id == payload.product_id, Product.org_id == current_user.org_id).first()
+    )
+    if not product:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")
+
+    names = [clean_name(n) for n in payload.names]
+    problems = import_problems(db, current_user.org_id, names)
+    if problems:
+        shown = " ".join(problems[:5])
+        more = f" And {len(problems) - 5} more." if len(problems) > 5 else ""
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=f"Nothing was created. {shown}{more}")
+
+    new: list[tuple[Device, str]] = []
+    for name in names:
+        secret = generate_device_secret()
+        device = Device(
+            org_id=current_user.org_id,
+            product_id=product.id,
+            name=name,
+            category=product.category,
+            hashed_secret=hash_device_secret(secret),
+        )
+        db.add(device)
+        new.append((device, secret))
+    # Same race guard as create_device: refused here, before any broker login.
+    try:
+        db.flush()
+    except IntegrityError as error:
+        db.rollback()
+        if is_name_conflict(error):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Nothing was created: one of these names was just taken. Try again.",
+            )
+        raise
+
+    try:
+        broker_session = open_broker_session()
+    except BrokerError:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=BROKER_UNAVAILABLE)
+
+    created: list[str] = []  # devices whose broker login exists
+    with broker_session:
+        for device, secret in new:
+            try:
+                create_device_login(str(device.id), secret, client=broker_session)
+            except BrokerError:
+                # Leave nothing behind: no rows, and no logins made so far.
+                db.rollback()
+                for login_id in created:
+                    try:
+                        delete_device_login(login_id)
+                    except BrokerError:
+                        pass
+                raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=BROKER_UNAVAILABLE)
+            created.append(str(device.id))
+
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        for device_id in created:
+            try:
+                delete_device_login(device_id)
+            except BrokerError:
+                pass
+        raise
+
+    return DeviceImportResponse(
+        devices=[ImportedDevice(id=device.id, name=device.name, secret=secret) for device, secret in new]
+    )
 
 
 @router.post("/{device_id}/credentials", response_model=DeviceCreateResponse)

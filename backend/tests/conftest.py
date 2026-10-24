@@ -7,6 +7,7 @@ Two safety rules hold this suite together:
 2. Tests leave nothing behind. Each test runs inside one transaction that is
    rolled back afterwards, so the development database stays as it was.
 """
+import contextlib
 import uuid
 
 import pytest
@@ -51,11 +52,12 @@ def fake_broker(monkeypatch):
     calls: list[tuple[str, str]] = []
 
     def recorder(action: str):
-        def fake(device_id: str, secret: str | None = None) -> None:
+        def fake(device_id: str, secret: str | None = None, client=None) -> None:
             calls.append((action, device_id))
 
         return fake
 
+    monkeypatch.setattr(devices_router, "open_broker_session", contextlib.nullcontext)
     monkeypatch.setattr(devices_router, "create_device_login", recorder("create"))
     monkeypatch.setattr(devices_router, "replace_device_login", recorder("replace"))
     monkeypatch.setattr(devices_router, "delete_device_login", recorder("delete"))
