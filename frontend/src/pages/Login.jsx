@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 import { getErrorMessage } from "../api/errors";
 import Logo from "../components/Logo";
@@ -141,8 +141,12 @@ export default function Login() {
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const { login, register } = useAuth();
-  const navigate = useNavigate();
+  const { email: signedInAs, login, register } = useAuth();
+
+  // Someone already signed in has no use for this page. This is also what
+  // moves them on right after logging in. `replace` takes the login page out
+  // of the browser's history, so Back does not return to it.
+  if (signedInAs) return <Navigate to="/overview" replace />;
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -154,7 +158,6 @@ export default function Login() {
       } else {
         await register(email, password);
       }
-      navigate("/overview");
     } catch (err) {
       setError(getErrorMessage(err, "Something went wrong"));
     } finally {
