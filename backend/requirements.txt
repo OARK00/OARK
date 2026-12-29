@@ -18,4 +18,4 @@ httpx==0.29.0
 # what google-auth uses to fetch its tokens; pinned so it cannot drift.
 google-auth==2.63.3
 requests==2.34.2
-sentry-sdk==2.71.0
+sentry-sdk==3.0.2
