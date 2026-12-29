@@ -4,10 +4,10 @@ import api from "../api/client";
 import { getErrorMessage } from "../api/errors";
 import AppShell from "../components/AppShell";
 import DraftReview from "../components/DraftReview";
-import NewProductChooser, { DescribeBox, SparkIcon, TemplateIcon } from "../components/NewProductChooser";
+import NewProductChooser, { DescribeBox } from "../components/NewProductChooser";
 import TemplatePicker from "../components/TemplatePicker";
 import { categoryIcon } from "../components/categoryIcon";
-import { PlusIcon } from "../components/icons";
+import { PlusIcon, SparkIcon, TemplateIcon } from "../components/icons";
 import { CATEGORY_LABELS } from "../constants/devices";
 import { BUILD_YOUR_OWN } from "../constants/products";
 

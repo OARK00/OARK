@@ -4,6 +4,8 @@ import { useAuth } from "../context/useAuth";
 import { getErrorMessage } from "../api/errors";
 import Logo from "../components/Logo";
 
+const THIS_YEAR = new Date().getFullYear();
+
 // One node in the hub diagram: a colored circle with a small icon, a
 // connecting line back to the hub, and a label.
 function HubNode({ hub, x, y, color, icon, label, delay }) {
@@ -268,7 +270,7 @@ export default function Login() {
             {mode === "login" ? "Sign up" : "Already have an account? Log in"}
           </button>
 
-          <p className="auth-footer">© {new Date().getFullYear()} Oark. Terms · Privacy</p>
+          <p className="auth-footer">© {THIS_YEAR} Oark. Terms · Privacy</p>
         </form>
       </div>
 

@@ -26,6 +26,11 @@ export default function ImportDevicesDialog({ product, onImported, onClose }) {
   const [created, setCreated] = useState([]);
   const [finished, setFinished] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
+  // Named once, when the dialog opens, so the name on screen is always the
+  // name of the saved file, even if midnight passes in between.
+  const [filename] = useState(
+    () => `${product.name.replace(/[^\w-]+/g, "-")}-devices-${new Date().toISOString().slice(0, 10)}.csv`
+  );
 
   // Names are one per company, not per product, so check against them all.
   useEffect(() => {
@@ -49,8 +54,6 @@ export default function ImportDevicesDialog({ product, onImported, onClose }) {
     setProblems(findProblems(read, taken));
     setError(null);
   }
-
-  const filename = `${product.name.replace(/[^\w-]+/g, "-")}-devices-${new Date().toISOString().slice(0, 10)}.csv`;
 
   function save(devices) {
     download(secretsCsv(devices), filename);

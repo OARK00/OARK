@@ -37,3 +37,21 @@ export const PlusIcon = (
     <path d="M12 5v14M5 12h14" />
   </svg>
 );
+
+// The same magic wand as the menu's AI Product entry: every AI action looks
+// alike, and nothing reads as a loading spinner (the old burst did).
+export const SparkIcon = (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    <path d="M4 20 14 10" />
+    <path d="M16 3v3M16 10v1M19.5 6.5 18 8M12.5 6.5 14 8M20 9h-3" />
+  </svg>
+);
+
+export const TemplateIcon = (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <rect x="3" y="3" width="7" height="7" rx="1.5" />
+    <rect x="14" y="3" width="7" height="7" rx="1.5" />
+    <rect x="3" y="14" width="7" height="7" rx="1.5" />
+    <path d="M17.5 14v7M14 17.5h7" />
+  </svg>
+);

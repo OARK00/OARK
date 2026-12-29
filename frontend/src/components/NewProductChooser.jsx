@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import api, { AI_DRAFT_TIMEOUT_MS } from "../api/client";
 import { getErrorMessage } from "../api/errors";
 import DraftReview from "./DraftReview";
-import { PlusIcon } from "./icons";
+import { PlusIcon, SparkIcon, TemplateIcon } from "./icons";
 
 const EXAMPLES = [
   "A cold store freezer with a door sensor",
@@ -13,24 +13,6 @@ const EXAMPLES = [
 ];
 
 const MIN_DESCRIPTION = 8;
-
-// The same magic wand as the menu's AI Product entry: every AI action looks
-// alike, and nothing reads as a loading spinner (the old burst did).
-export const SparkIcon = (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-    <path d="M4 20 14 10" />
-    <path d="M16 3v3M16 10v1M19.5 6.5 18 8M12.5 6.5 14 8M20 9h-3" />
-  </svg>
-);
-
-export const TemplateIcon = (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-    <rect x="3" y="3" width="7" height="7" rx="1.5" />
-    <rect x="14" y="3" width="7" height="7" rx="1.5" />
-    <rect x="3" y="14" width="7" height="7" rx="1.5" />
-    <path d="M17.5 14v7M14 17.5h7" />
-  </svg>
-);
 
 // Remembered for the whole visit: whether AI is configured doesn't change
 // while someone clicks around, and asking again on every open made the box
