@@ -1,0 +1,48 @@
+# Once a week GitHub prepares package updates as pull requests, and CI tests
+# them. Nothing changes on the live site until someone merges one.
+#
+# cooldown: skip versions younger than 3 weeks, so a bad release is usually
+# noticed by others first. Security fixes never wait for it, but their pull
+# requests are switched on in the repository settings, not in this file.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Asia/Kolkata
+    cooldown:
+      default-days: 21
+    # Small updates arrive together in one pull request. A major version can
+    # break things, so each of those gets its own.
+    groups:
+      frontend-small-updates:
+        update-types: [minor, patch]
+
+  # One entry for both, because they pin the same FastAPI, Starlette and
+  # Pydantic versions and should move together.
+  - package-ecosystem: pip
+    directories:
+      - /backend
+      - /compile-service
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: Asia/Kolkata
+    cooldown:
+      default-days: 21
+    groups:
+      python-small-updates:
+        update-types: [minor, patch]
+
+  # The ready-made steps CI uses (checkout, setup-node, setup-python).
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 21
