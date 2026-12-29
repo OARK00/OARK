@@ -11,7 +11,7 @@ email-validator==2.4.0
 pydantic-settings==2.16.4
 PyJWT==2.15.1
 passlib==1.9.6
-bcrypt==4.0.1
+bcrypt==5.1.0
 aiomqtt==2.5.1
 httpx==0.29.0
 # Google sign-in for calling the compile service on Cloud Run. requests is
