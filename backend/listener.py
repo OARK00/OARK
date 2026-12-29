@@ -18,4 +18,12 @@ if sys.platform == "win32":
 import uvicorn
 
 if __name__ == "__main__":
-    uvicorn.run("app.listener_app:app", host="0.0.0.0", port=int(os.environ.get("PORT", 8001)))
+    uvicorn.run(
+        "app.listener_app:app",
+        host="0.0.0.0",
+        port=int(os.environ.get("PORT", 8001)),
+        # From 0.36, uvicorn picks its own loop on Windows and ignores the
+        # policy above, and the MQTT client can't run on that one. "none"
+        # leaves the choice to the policy. Render (Linux) keeps the default.
+        loop="none" if sys.platform == "win32" else "auto",
+    )
