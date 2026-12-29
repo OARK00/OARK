@@ -1,6 +1,6 @@
 -r requirements.txt
 pytest==9.1.1
-mypy==1.11.2
+mypy==2.4.1
 # Checks every package we deploy against known vulnerabilities (CI runs it).
 pip-audit==2.10.1
 # Type stubs for libraries that ship none. Without these, mypy reports the
